@@ -13,6 +13,7 @@ PKG_ARCH=armv8
 VERBOSE=1
 
 [conf]
+clspv/*:tools.cmake.cmaketoolchain:generator=Ninja
 &:tools.build:cxxflags+=["-O3"]
 
 # vim: ft=conf

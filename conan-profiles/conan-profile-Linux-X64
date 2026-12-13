@@ -10,6 +10,7 @@ compiler.libcxx=libstdc++11
 compiler.cstd=gnu17
 
 [conf]
+clspv/*:tools.cmake.cmaketoolchain:generator=Ninja
 tools.build:cflags+=["-march=x86-64-v3", "-Wno-error"]
 tools.build:cxxflags+=["-march=x86-64-v3", "-Wno-error"]
 tools.build:cxxflags+=["-std=c++{{ os.getenv("CXX_VERSION") }}"]

@@ -11,6 +11,7 @@ compiler.runtime_type=Release
 compiler.runtime_version={{ os.getenv("MSVC_RUNTIME_VERSION", "v143") }}
 
 [conf]
+clspv/*:tools.cmake.cmaketoolchain:generator=Ninja
 tools.build:cxxflags=["/openmp", "/MP", "/DEBUG:NONE", "/O2"]
 tools.build:cflags=["/openmp", "/MP", "/DEBUG:NONE", "/O2"]
 

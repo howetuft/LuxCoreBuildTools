@@ -9,6 +9,7 @@ compiler.cppstd={{ os.getenv("CXX_VERSION") }}
 compiler.runtime=dynamic
 
 [conf]
+clspv/*:tools.cmake.cmaketoolchain:generator=Ninja
 tools.build:cxxflags=["/openmp", "/MP", "/DEBUG:NONE", "/O2", "/arch:AVX2"]
 tools.build:cflags=["/openmp", "/MP", "/DEBUG:NONE", "/O2", "/arch:AVX2"]
 
