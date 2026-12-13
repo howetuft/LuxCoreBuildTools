@@ -44,10 +44,13 @@ class ClspvConan(ConanFile):
         cmake.build()
 
     def package(self):
-        copy(
-            self,
-            "clspv*",
-            src=self.build_folder,
-            dst=os.path.join(self.package_folder, "bin"),
-            keep_path=False,
-        )
+        # Multi-config generators (Xcode/VS) append the config to build_folder,
+        # while the binaries land in <build>/bin or <build>/<config>/bin:
+        # walk the whole build root to be layout-agnostic
+        import fnmatch
+
+        dst = os.path.join(self.package_folder, "bin")
+        for root, _, files in os.walk(self.folders.build_folder):
+            for f in files:
+                if fnmatch.fnmatch(f, "clspv*"):
+                    copy(self, f, src=root, dst=dst, keep_path=False)
