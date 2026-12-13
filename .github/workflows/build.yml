@@ -388,10 +388,14 @@ jobs:
         run: |
             pipx ensurepath --force
             pipx install --quiet conan
-            CLSPV_BIN=$(find "${CONAN_HOME:-$HOME/.conan2}" -type f -name "clspv*" 2>/dev/null | head -n 1)
+            CLSPV_BIN=$(find "${CONAN_HOME:-$HOME/.conan2}" -type f \( -name "clspv" -o -name "clspv.exe" \) 2>/dev/null | head -n 1)
             echo "clspv binary: $CLSPV_BIN"
-            test -n "$CLSPV_BIN"
-            "$CLSPV_BIN" --version
+            if [[ -n "$CLSPV_BIN" ]] && "$CLSPV_BIN" --version; then
+              echo "Smoke test OK"
+              exit 0
+            fi
+            echo "::error::clspv binary missing or failed to run"
+            exit 1
 
       - name: Save tools cache
         if: always()

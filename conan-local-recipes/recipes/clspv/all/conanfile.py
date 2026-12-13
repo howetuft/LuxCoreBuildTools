@@ -52,5 +52,5 @@ class ClspvConan(ConanFile):
         dst = os.path.join(self.package_folder, "bin")
         for root, _, files in os.walk(self.folders.build_folder):
             for f in files:
-                if fnmatch.fnmatch(f, "clspv*"):
+                if fnmatch.fnmatch(f, "clspv*") and not f.endswith((".h", ".hpp", ".inc")):
                     copy(self, f, src=root, dst=dst, keep_path=False)
