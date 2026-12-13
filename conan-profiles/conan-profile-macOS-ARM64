@@ -1,0 +1,18 @@
+include(conan-profile-common)
+
+[settings]
+os=Macos
+arch=armv8
+compiler=apple-clang
+compiler.version=17
+compiler.cppstd={{ os.getenv("CXX_VERSION") }}
+compiler.libcxx=libc++
+
+[buildenv]
+PKG_ARCH=armv8
+VERBOSE=1
+
+[conf]
+&:tools.build:cxxflags+=["-O3"]
+
+# vim: ft=conf

@@ -1,0 +1,24 @@
+[settings]
+build_type={{ os.getenv("DEPS_BUILD_TYPE", "Release") }}
+
+# For tools, we'll always use release version
+# (directly downloaded from cache)
+cmake/*:build_type=Release
+meson/*:build_type=Release
+pkgconf/*:build_type=Release
+yasm/*:build_type=Release
+ninja/*:build_type=Release
+bison/*:build_type=Release
+flex/*:build_type=Release
+winflexbison/*:build_type=Release
+m4/*:build_type=Release
+b2/*:build_type=Release
+
+[conf]
+tools.system.package_manager:mode=install
+tools.deployer:symlinks=True
+tools.build:skip_test=True
+
+[platform_tool_requires]
+cmake/*
+yasm/*

@@ -1,0 +1,207 @@
+# SPDX-FileCopyrightText: 2024 Howetuft
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# This is the main script. It installs build tools, retrieves local recipes and
+# remote recipes, builds everything and makes the build-tools cache.
+
+# Caveat!
+# LUXTOOLS_VERSION, RUNNER_OS, RUNNER_ARCH are expected to be set by caller beforehand
+#
+die() { rc=$?; (( $# )) && printf '::error::%s\n' "$*" >&2; exit $(( rc == 0 ? 1 : rc )); }
+test -n "$LUXTOOLS_VERSION" || die "LUXTOOLS_VERSION not set"
+test -n "$RUNNER_OS" || die "RUNNER_OS not set"
+test -n "$RUNNER_ARCH" || die "RUNNER_ARCH not set"
+
+CONAN_PROFILE=conan-profile-${RUNNER_OS}-${RUNNER_ARCH}
+
+# The following variable contains the commit where Conan Center Index will be
+# checked out. This is utterly important for maintenability that Conan Center
+# Index be pinned at a given commit. Otherwise, spurious unwanted updates will
+# gradually happen and finally break the build.
+# To the contrary, you may need to upgrade this commit when you want to upgrade
+# a given dependency.
+CONAN_COMMIT=3dbd3db9d9f9247ba13b170f8b8ed726d3b25301
+
+# Debug utility (install a specific package)
+function debug() {
+  conan install \
+    --requires=$1 \
+    --profile:all=$CONAN_PROFILE \
+    --remote=mycenter \
+    --remote=mylocal \
+    --build="*"
+}
+
+# THIS SCRIPT STARTS HERE
+
+# 0. Initialize: set globals and install conan and ninja
+set -exo pipefail
+
+if [[ "$RUNNER_OS" == "Linux" && -n "$CI" ]]; then
+  echo "Linux - CI"
+  cache_dir=/conan-cache
+elif [[ "$RUNNER_OS" == "Linux" && -z "$CI" ]]; then
+  # Linux - Plain local build
+  echo "Linux - Plain local build"
+  cache_dir=/tmp/conan-cache
+else
+  # Others
+  echo "MacOS or Windows - CI build"
+  cache_dir=$WORKSPACE/conan-cache
+fi
+
+echo "::group::CIBW_BEFORE_BUILD: pip"
+pipx install conan
+pipx install ninja
+echo "::endgroup::"
+
+# 1. Clone conancenter at a specific commit and add this cloned repo as a
+# remote ('mycenter')
+# This has 2 benefits:
+# - We can decide which packages will be built from sources (remote=mycenter)
+#   and which ones will use precompiled binaries (remote=conancenter)
+# - We pin the index to a specific state (commit), which avoids spurious
+#   updates
+# https://docs.conan.io/2/devops/devops_local_recipes_index.html
+echo "::group::CIBW_BEFORE_BUILD: local recipes index repository"
+# Delete conan-center-index if exists
+if [ ! -d "conan-center-index" ]; then
+  git clone https://github.com/conan-io/conan-center-index
+  cd conan-center-index
+  git reset --hard ${CONAN_COMMIT}
+  git clean -df  # cleans any untracked files/folders
+
+  # Workaround for temporary unavailability of giflib in conan index (2026-03-22)
+  # TODO Remove when patch has been accepted
+  #git remote add "upstream" git@github.com:conan-io/conan-center-index.git
+  #git fetch upstream pull/29758/head:giflib
+  #git cherry-pick 0e95d1b1e8380d72df48c7c48efe14f39239826a
+  #git config --global user.name "LuxCoreDeps"
+  #git config --global user.email "luxcoredeps@luxcore.com"
+  #curl -L https://github.com/conan-io/conan-center-index/pull/29758.patch | git am
+
+  cd ..
+fi
+conan remote add mycenter ./conan-center-index --force
+
+# 2. Add local recipe repository (as a remote)
+conan remote add mylocal ./conan-local-recipes --force
+conan list -r mylocal
+
+# 3. Restore conan cache (add -vverbose to debug)
+echo "::group::CIBW_BEFORE_BUILD: restore conan cache"
+cachefile=$cache_dir/conan-cache-save.tgz
+if [[ -e $cachefile ]]; then
+  conan cache restore $cachefile
+else
+  echo "::warning::No cache file $cachefile"
+fi
+echo "::endgroup::"
+
+# 3bis. Re-export local (@luxcore/luxcore) recipes from the workspace: the
+# restored cache may hold older recipe revisions and the cache wins over
+# the mylocal remote. Re-exporting makes the workspace copy the latest revision.
+# (The --update="*@luxcore/luxcore" cap on the build commands is unchanged.)
+echo "::group::CIBW_BEFORE_BUILD: re-export local recipes"
+for r in clspv; do
+  dir=./conan-local-recipes/recipes/$r
+  awk '/^  "[^"]+": *$/ { v=$1; gsub(/"/, "", v); sub(/:$/, "", v) } /folder:/ { f=$2; gsub(/"/, "", f); print v, f }' "$dir/config.yml" \
+    | while read -r v f; do conan export "$dir/$f" --version="$v"; done
+done
+echo "::endgroup::"
+
+# 4. Install profiles
+echo "::group::CIBW_BEFORE_BUILD: Install profiles"
+conan create $WORKSPACE/conan-profiles \
+  --profile:all=$WORKSPACE/conan-profiles/$CONAN_PROFILE \
+  --version=$LUXTOOLS_VERSION
+conan config install-pkg -vvv luxcoreconf/$LUXTOOLS_VERSION@luxcore/luxcore
+echo "::endgroup::"
+
+# 5. Install build requirements
+echo "::group::CIBW_BEFORE_BUILD: Install tool requirements"
+# We specify conancenter as a remote, thus allowing to use precompiled
+# binaries.
+# For pkgconf and meson, we have to manually target the right version
+# b2 is required to be built from source (therefore not in the below list, for
+# libc compatibility
+build_deps=(cmake/[*] m4/[*] pkgconf/2.1.0 meson/1.2.2 yasm/[*])
+if [[ $RUNNER_OS == "Windows" ]]; then
+  build_deps+=(msys2/[*])
+fi
+for d in "${build_deps[@]}"; do
+  conan install \
+    --tool-requires=${d} \
+    --profile:all=$CONAN_PROFILE \
+    --build=missing \
+    --remote=conancenter
+done
+echo "::endgroup::"
+
+if [[ $RUNNER_OS == "Windows" ]]; then
+  DEPLOY_PATH=$(cygpath "C:\\Users\\runneradmin")
+else
+  DEPLOY_PATH=$WORKSPACE
+fi
+
+# 6. Show graph (for debug purpose)
+echo "::group::CIBW_BEFORE_BUILD: Explain graph"
+# This is only for debugging purpose...
+cd $WORKSPACE
+conan graph info $WORKSPACE \
+  --profile:all=$CONAN_PROFILE \
+  --version=$LUXTOOLS_VERSION \
+  --remote=mycenter \
+  --remote=mylocal \
+  --update="*@luxcore/luxcore" \
+  --build=missing \
+  --format=dot
+echo "::endgroup::"
+
+# (Debug) Install particular package, for debugging
+#echo "::group::CIBW_BEFORE_BUILD: Debug"
+#debug "onetbb/2022.2.0"
+#exit 1
+#echo "::endgroup::"
+
+
+# 7. Create luxcoredeps package and all dependencies
+# (we do not specify conancenter as a remote, so it prevents conan from using
+# precompiled binaries and it forces compilation)
+echo "::group::CIBW_BEFORE_BUILD: Create LuxCore Deps"
+cd $WORKSPACE
+
+  conan create $WORKSPACE \
+    -vvv \
+    --profile:all=$CONAN_PROFILE \
+    --version=$LUXTOOLS_VERSION \
+    --remote=mycenter \
+    --remote=mylocal \
+    --update="*@luxcore/luxcore" \
+    --build=missing
+
+echo "::endgroup::"
+
+# 8. Save result
+echo "::group::Saving dependencies in ${cache_dir}"
+if [[ -n "$CI" ]]; then
+  # Clean non essential files, but only for CI, as we consider that non-CI
+  # builds are debugging builds and should be provided maximal data
+  conan cache clean "*"
+fi
+conan remove -c -vverbose "*/*#!latest"  # Keep only latest version of each package
+# Save only dependencies of current target (otherwise cache gets bloated)
+conan graph info \
+  --requires=luxcorebuildtools/$LUXTOOLS_VERSION@luxcore/luxcore \
+  --requires=luxcoreconf/$LUXTOOLS_VERSION@luxcore/luxcore \
+  --format=json \
+  --remote=mycenter \
+  --remote=mylocal \
+  --profile:all=$CONAN_PROFILE \
+  > graph.json
+conan list --graph=graph.json --format=json --graph-binaries=Cache > list.json
+conan cache save -vverbose --file=${cache_dir}/conan-cache-save.tgz --list=list.json
+# Save build info
+python utils/get-build-info.py > ${cache_dir}/build-info.json
+echo "::endgroup::"

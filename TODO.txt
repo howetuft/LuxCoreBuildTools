@@ -1,0 +1,7 @@
+Remove all test building (there are still packages that build tests...)
+OIIO: don't build executables (oiiotools)
+Address warnings
+Reduce embedded deps
+Include licenses
+OIDN: add gpu plugins
+Doxygen: remove (should be installed by developer)

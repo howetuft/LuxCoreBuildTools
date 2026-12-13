@@ -1,0 +1,21 @@
+include(conan-profile-common)
+
+[settings]
+os=Windows
+arch=x86_64
+compiler=msvc
+compiler.version=194
+compiler.cppstd={{ os.getenv("CXX_VERSION") }}
+compiler.runtime=dynamic
+
+[conf]
+tools.build:cxxflags=["/openmp", "/MP", "/DEBUG:NONE", "/O2", "/arch:AVX2"]
+tools.build:cflags=["/openmp", "/MP", "/DEBUG:NONE", "/O2", "/arch:AVX2"]
+
+# clspv embeds LLVM/libclc, which does not build with MSVC cl: use the
+# clang-cl from the LLVM release installed by CI (LLVM_CLANG_DIR env var)
+clspv/*:tools.build:compiler_executables={"c": "{{ os.getenv("LLVM_CLANG_DIR") }}/clang-cl.exe", "cpp": "{{ os.getenv("LLVM_CLANG_DIR") }}/clang-cl.exe"}
+clspv/*:tools.build:cxxflags=!
+clspv/*:tools.build:cflags=!
+
+# vim: ft=conf
