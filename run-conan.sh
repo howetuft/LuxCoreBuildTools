@@ -77,8 +77,8 @@ if [ ! -d "conan-center-index" ]; then
   #git remote add "upstream" git@github.com:conan-io/conan-center-index.git
   #git fetch upstream pull/29758/head:giflib
   #git cherry-pick 0e95d1b1e8380d72df48c7c48efe14f39239826a
-  #git config --global user.name "LuxCoreDeps"
-  #git config --global user.email "luxcoredeps@luxcore.com"
+  #git config --global user.name "LuxCoreBuildTools"
+  #git config --global user.email "luxcorebuildtools@luxcore.com"
   #curl -L https://github.com/conan-io/conan-center-index/pull/29758.patch | git am
 
   cd ..
@@ -166,7 +166,7 @@ echo "::endgroup::"
 #echo "::endgroup::"
 
 
-# 7. Create luxcoredeps package and all dependencies
+# 7. Create luxcorebuildtools package and all tools
 # (we do not specify conancenter as a remote, so it prevents conan from using
 # precompiled binaries and it forces compilation)
 echo "::group::CIBW_BEFORE_BUILD: Create LuxCore Deps"

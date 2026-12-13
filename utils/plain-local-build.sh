@@ -12,7 +12,7 @@ export RUNNER_OS=Linux
 export RUNNER_ARCH=X64
 
 
-export LUXDEPS_VERSION=test
+export LUXTOOLS_VERSION=test
 export GCC_VERSION=14   # Note: even for gcc > 14
 export WORKSPACE=.
 export CXX_VERSION=20
@@ -26,6 +26,6 @@ source run-conan.sh 2>&1 | tee /tmp/run-conan.log
 
 # Zip file
 cd /tmp/conan-cache
-zip -1 luxcoredeps.zip conan-cache-save.tgz build-info.json
+zip -1 luxcorebuildtools.zip conan-cache-save.tgz build-info.json
 
-echo "Dependencies written as /tmp/conan-cache/luxcoredeps.zip"
+echo "Tools written as /tmp/conan-cache/luxcorebuildtools.zip"

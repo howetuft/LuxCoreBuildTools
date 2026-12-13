@@ -14,7 +14,7 @@ zipfolder=/tmp/luxcore/1/cibw-wheels-ubuntu-latest-${python_minor}
 
 act workflow_call \
   --var conan_log_level=debug \
-  --input luxdeps-version=test \
+  --input tools-version=test \
   --input rebuild-all=true \
   --input build-type=Debug \
   --action-offline-mode \
@@ -22,8 +22,8 @@ act workflow_call \
   --job build-deps \
   -s GITHUB_TOKEN="$(gh auth token)" \
   --matrix os:ubuntu-latest \
-  --artifact-server-path /tmp/luxcoredeps/artifact \
-  --cache-server-path /tmp/luxcoredeps/cache \
+  --artifact-server-path /tmp/luxcorebuildtools/artifact \
+  --cache-server-path /tmp/luxcorebuildtools/cache \
   --rm \
   | tee /tmp/pyluxcore.log
   #&& unzip -o ${zipfolder}/cibw-wheels-ubuntu-latest-13.zip -d ${zipfolder}
