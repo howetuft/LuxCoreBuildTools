@@ -174,10 +174,23 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          # Prefer the LLVM/clang component bundled with Visual Studio (no download)
+          $vswhere = "/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe"
+          $vsPath = & $vswhere -latest -requires Microsoft.VisualStudio.Component.VC.Llvm.Clang -property installationPath
+          if ($vsPath) {
+            $llvmBin = Join-Path $vsPath "VC\Tools\Llvm\x64\bin"
+            if (Test-Path "$llvmBin\clang-cl.exe") {
+              $binFwd = $llvmBin.Replace('\', '/')
+              "LLVM_CLANG_DIR=$binFwd" | Out-File -FilePath $env:GITHUB_ENV -Append
+              & "$llvmBin\clang-cl.exe" --version
+              exit 0
+            }
+          }
+          # Fallback: official LLVM release tarball (download with curl, much faster than Invoke-WebRequest)
           $ver = "19.1.7"
           $asset = "clang+llvm-$ver-x86_64-pc-windows-msvc.tar.xz"
           $url = "https://github.com/llvm/llvm-project/releases/download/llvmorg-$ver/$asset"
-          Invoke-WebRequest -Uri $url -OutFile "$env:TEMP\$asset"
+          curl.exe -L --retry 3 -o "$env:TEMP\$asset" $url
           $root = "C:\llvm"
           New-Item -ItemType Directory -Force -Path $root | Out-Null
           tar -xf "$env:TEMP\$asset" -C $root
