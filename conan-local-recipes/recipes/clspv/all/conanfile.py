@@ -48,6 +48,9 @@ class ClspvConan(ConanFile):
         # trip -Wreserved-macro-identifier / -Wlanguage-extension-token. Keep
         # them as warnings.
         tc.cache_variables["LLVM_ENABLE_WERROR"] = "OFF"
+        # SPIRV-Tools defaults SPIRV_WERROR=ON, which adds /WX (MSVC frontend,
+        # i.e. clang-cl too) and promotes clang-only warnings to errors
+        tc.cache_variables["SPIRV_WERROR"] = "OFF"
         if self.settings.os == "Windows":
             # With clang-cl as C/CXX compiler, the RC compiler can resolve to
             # clang-cl, which cannot compile .rc files ("no such file or directory:
