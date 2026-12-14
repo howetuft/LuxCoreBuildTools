@@ -218,11 +218,11 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $rc = Get-ChildItem "${env:ProgramFiles}\Microsoft Visual Studio\2022\Enterprise\VC\Tools\MSVC\*\bin\Hostx64\x64\rc.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $rc) { $rc = Get-ChildItem "${env:ProgramFiles}\Microsoft Visual Studio\*\VC\Tools\MSVC\*\bin\Hostx64\x64\rc.exe" -ErrorAction SilentlyContinue | Select-Object -First 1 }
-          if (-not $rc) { Write-Error "rc.exe not found"; exit 1 }
-          "RC=$($rc.FullName.Replace('\', '/'))" | Out-File -FilePath $env:GITHUB_ENV -Append
-          & $rc.FullName /?
+          # rc.exe is on PATH thanks to the msvc-dev-cmd step above
+          $rc = Get-Command rc.exe -ErrorAction SilentlyContinue
+          if (-not $rc) { Write-Error "rc.exe not found on PATH"; exit 1 }
+          "RC=$($rc.Source.Replace('\', '/'))" | Out-File -FilePath $env:GITHUB_ENV -Append
+          & $rc.Source /?
 
       - name: Build (Windows)
         if: runner.os == 'Windows'
