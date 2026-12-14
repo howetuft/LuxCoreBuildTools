@@ -38,6 +38,11 @@ class ClspvConan(ConanFile):
             # Drop /WX, keep the warnings.
             replace_in_file(self, str(src / "lib" / "CMakeLists.txt"),
                             "/Wall /WX ", "/Wall ")
+            # SPIRV-Tools adds "/W2 /WX" unconditionally in its MSVC branch
+            # (clang-cl sets MSVC=TRUE and CMAKE_CXX_SIMULATE_ID=MSVC), which
+            # promotes clang-only warnings to errors. Drop the /WX.
+            replace_in_file(self, str(src / "third_party" / "SPIRV-Tools" / "CMakeLists.txt"),
+                            "/W2 /WX)", "/W2)")
 
     def layout(self):
         cmake_layout(self)
