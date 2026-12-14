@@ -33,7 +33,7 @@ jobs:
     strategy:
       fail-fast: False
       matrix:
-        os: [windows-2022]  # TEMPORARY: Windows only while fixing the clspv Windows build; restore full list once green
+        os: [ubuntu-latest, windows-2022, macos-15]
 
 
     env:
