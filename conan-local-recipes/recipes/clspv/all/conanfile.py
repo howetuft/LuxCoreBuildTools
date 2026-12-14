@@ -36,6 +36,11 @@ class ClspvConan(ConanFile):
 
     def generate(self):
         tc = CMakeToolchain(self)
+        if self.settings.os == "Windows":
+            # With clang-cl as C/CXX compiler, CMake resolves the RC compiler to
+            # clang-cl, which cannot compile .rc files ("no such file or directory:
+            # '/fo'"): force the real rc.exe from the VS environment
+            tc.cache_variables["CMAKE_RC_COMPILER"] = "rc"
         tc.generate()
 
     def build(self):
