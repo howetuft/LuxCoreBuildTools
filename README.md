@@ -13,7 +13,7 @@ into LuxCore itself.
 LuxCoreBuildTools is based on the Conan dependency manager (https://conan.io/),
 with the same design as LuxCoreDeps: pinned conan-center-index, local recipes
 (`conan-local-recipes/`, `user/channel = luxcore/luxcore`), per-OS profiles
-(`conan-profiles/`), ccache, and a Conan cache archive per platform.
+(`conan-profiles/`), sccache (compiler cache), and a Conan cache archive per platform.
 
 It builds tool sets for the following platforms:
 - Linux (manylinux_2_28 x86_64)
@@ -41,7 +41,7 @@ The `LuxCore BuildTools Checker` workflow (push / workflow_dispatch) calls
   and `build-info.json`.
 
 Conan caches are also saved/restored between runs (`tools-<os>-*` cache keys)
-and ccache is used, so warm builds are fast.
+and sccache is used, so warm builds are fast.
 
 ## How to consume (LuxCore side)
 

@@ -87,28 +87,26 @@ jobs:
             )
 
       #***********************************#
-      #             ccache                #
+      #             sccache               #
       #***********************************#
 
-      - name: Update apt (for ccache)
+      - name: Update apt
         if: runner.os == 'Linux'
         shell: bash
         run: sudo apt-get update -y
 
-      - name: Configure ccache
+      - name: Configure sccache
         uses: actions/github-script@v7
         with:
           script: |
             const workspace = String.raw`${{ github.workspace }}`;
 
             const envVariables = {
-                'cache-variant': String.raw`ccache`,
-                'CMAKE_CXX_COMPILER_LAUNCHER': String.raw`ccache`,
-                'CMAKE_C_COMPILER_LAUNCHER': String.raw`ccache`,
-                'CCACHE_CONFIGPATH': String.raw`${workspace}/ccache.conf`,
-                'CCACHE_DIR': String.raw`${workspace}/.ccache`,
-                'CCACHE_DEBUGDIR': String.raw`${workspace}/ccache-debug`,
-                'CCACHE_LOGFILE': String.raw`${workspace}/ccache.log`
+                'CMAKE_CXX_COMPILER_LAUNCHER': String.raw`sccache`,
+                'CMAKE_C_COMPILER_LAUNCHER': String.raw`sccache`,
+                'SCCACHE_DIR': String.raw`${workspace}/.sccache`,
+                'SCCACHE_CACHE_SIZE': String.raw`5G`,
+                'SCCACHE_LOG': String.raw`info`
             };
 
             for (const [key, value] of Object.entries(envVariables)) {
@@ -120,16 +118,25 @@ jobs:
         shell: cmd
         run: choco install unzip -y
 
-      - name: Install ccache and retrieve cached files (All)
+      - name: Install sccache (All)
         # Use full length commit SHA, otherwise CodeQL complains...
-        uses: hendrikmuhs/ccache-action@a1209f81afb8c005c13b4296c32e363431bffea5  # 1.2.17
+        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba  # v0.0.11
         with:
-          create-symlink: false
-          variant: ${{ env.cache-variant }}
-          key: ${{ matrix.os }}-${{ github.run_id }}  # Action will prepend 'ccache-'
-          restore-keys: ${{ matrix.os }}-
-          max-size: 5G
-          verbose: 1
+          version: latest
+
+      - name: Restore sccache cache (All)
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.SCCACHE_DIR }}
+          key: sccache-${{ matrix.os }}-${{ github.run_id }}
+          restore-keys: sccache-${{ matrix.os }}-
+
+      - name: Save sccache cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.SCCACHE_DIR }}
+          key: sccache-${{ matrix.os }}-${{ github.run_id }}
 
       #***********************************#
       #       Cached dependencies         #
@@ -246,7 +253,7 @@ jobs:
           MANYLINUX_IMAGE: manylinux_2_28_x86_64
           CONTAINER_NAME: manylinux  # Name of the container to create (arbitrary)
           LINUX_CONANCACHE: /conan-cache
-          LINUX_CCACHE_DIR: /project/.ccache
+          LINUX_SCCACHE_DIR: /project/.sccache
           # CONTAINER_COMMAND contains the code to be executed in container:
           CONTAINER_COMMAND: |
             # Set environment variables (use jinja)
@@ -275,8 +282,10 @@ jobs:
             _T=/opt/rh/gcc-toolset-${{ env.GCC_VERSION }}/root
             export CC=${_T}/usr/bin/gcc
             export CXX=${_T}/usr/bin/g++
-            export CMAKE_C_COMPILER_LAUNCHER=ccache
-            export CMAKE_CXX_COMPILER_LAUNCHER=ccache
+            export CMAKE_C_COMPILER_LAUNCHER=sccache
+            export CMAKE_CXX_COMPILER_LAUNCHER=sccache
+            export SCCACHE_DIR=/project/.sccache
+            export SCCACHE_CACHE_SIZE=5G
             export VERBOSE=1
 
             # Install conda (for gh)
@@ -298,38 +307,22 @@ jobs:
             conda install conda-forge::gh --channel conda-forge -y
             echo ${{ secrets.GITHUB_TOKEN }} | gh auth login --with-token
 
-            # Install ccache
-            conda install conda-forge::ccache -y
-            export CCACHE_CONFIGPATH=/project/ccache.conf
-            ccache -o cache_dir=/project/.ccache
-            ccache -o depend_mode=false
-            echo "ccache configuration:"
-            ccache -p
-
-            # Install ccache and IPC-Cmd
-            dnf install -y epel-release
-            dnf install -y almalinux-release-devel
-            dnf install -y ccache
-            dnf install -y perl-IPC-Cmd perl-Digest-SHA perl-Time-Piece
-
-            if [[ ${{ env.GLIBC_VERSION }} != 2_28 ]]; then
-              dnf install -y perl-FindBin perl-lib
-            fi
-
-            ccache --show-config
+            # Install sccache
+            conda install conda-forge::sccache -y
+            sccache --show-stats || true
 
             # Build
             source ${{ env.WORKSPACE }}/run-conan.sh
 
-            # Re-inspect ccache
-            echo "ccache results:"
-            ccache -sv
+            # Re-inspect sccache
+            echo "sccache results:"
+            sccache --show-stats
 
         # run contains the code to be executed on host side
         run: |
           # Local variables
           CONTAINER_CONANCACHE=${{ env.CONTAINER_NAME }}:${{ env.LINUX_CONANCACHE }}
-          CONTAINER_CCACHE_DIR=${{ env.CONTAINER_NAME }}:${{ env.LINUX_CCACHE_DIR }}
+          CONTAINER_SCCACHE_DIR=${{ env.CONTAINER_NAME }}:${{ env.LINUX_SCCACHE_DIR }}
 
           # Clean (remove container if it exists)
           CONTAINER_LIST=$(docker container ps -a)
@@ -357,9 +350,9 @@ jobs:
           echo "Copying deps: $CONANCACHE --> $CONTAINER_CONANCACHE"
           docker cp $CONANCACHE/. $CONTAINER_CONANCACHE
 
-          # Copy ccache
-          echo "Copying ccache: $CCACHE_DIR --> $CONTAINER_CCACHE_DIR"
-          docker cp $CCACHE_DIR/. $CONTAINER_CCACHE_DIR
+          # Copy sccache cache
+          echo "Copying sccache cache: $SCCACHE_DIR --> $CONTAINER_SCCACHE_DIR"
+          docker cp $SCCACHE_DIR/. $CONTAINER_SCCACHE_DIR
 
           # Execute command in container
           docker exec \
@@ -371,9 +364,9 @@ jobs:
           echo "Getting artifact back to host: $CONTAINER_CONANCACHE/. --> $CONANCACHE"
           docker cp $CONTAINER_CONANCACHE/. $CONANCACHE
 
-          # Copy ccache back
-          echo "Copying ccache: $CONTAINER_CCACHE_DIR --> $CCACHE_DIR"
-          docker cp $CONTAINER_CCACHE_DIR/. $CCACHE_DIR
+          # Copy sccache cache back
+          echo "Copying sccache cache: $CONTAINER_SCCACHE_DIR --> $SCCACHE_DIR"
+          docker cp $CONTAINER_SCCACHE_DIR/. $SCCACHE_DIR
 
           # Stop container
           echo "Stopping container"
