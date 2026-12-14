@@ -350,7 +350,8 @@ jobs:
           echo "Copying deps: $CONANCACHE --> $CONTAINER_CONANCACHE"
           docker cp $CONANCACHE/. $CONTAINER_CONANCACHE
 
-          # Copy sccache cache
+          # Copy sccache cache (create it first: absent on a cold cache)
+          mkdir -p "$SCCACHE_DIR"
           echo "Copying sccache cache: $SCCACHE_DIR --> $CONTAINER_SCCACHE_DIR"
           docker cp $SCCACHE_DIR/. $CONTAINER_SCCACHE_DIR
 
