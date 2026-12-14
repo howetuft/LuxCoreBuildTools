@@ -3,7 +3,7 @@
 ## About
 
 **LuxCoreBuildTools provides the build/test *tools* required to build LuxCore
-(e.g. `clspv`), starting with version 2.10.**
+(e.g. `clspv`), starting with version 2.11.**
 
 Unlike [LuxCoreDeps](https://github.com/LuxCoreRender/LuxCoreDeps) (which provides
 *libraries* that LuxCore links against), the binaries produced here are meant to be
