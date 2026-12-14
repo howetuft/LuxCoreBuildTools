@@ -36,6 +36,10 @@ class ClspvConan(ConanFile):
 
     def generate(self):
         tc = CMakeToolchain(self)
+        # LLVM enables -Werror by default; with clang-cl on Windows its headers
+        # trip -Wreserved-macro-identifier / -Wlanguage-extension-token. Keep
+        # them as warnings.
+        tc.cache_variables["LLVM_ENABLE_WERROR"] = "OFF"
         if self.settings.os == "Windows":
             # With clang-cl as C/CXX compiler, the RC compiler can resolve to
             # clang-cl, which cannot compile .rc files ("no such file or directory:
