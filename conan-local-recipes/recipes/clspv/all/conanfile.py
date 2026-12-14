@@ -7,7 +7,7 @@ from pathlib import Path
 
 from conan import ConanFile
 from conan.tools.cmake import CMake, CMakeToolchain, cmake_layout
-from conan.tools.files import copy
+from conan.tools.files import copy, replace_in_file
 from conan.tools.scm import Git
 
 
@@ -30,6 +30,14 @@ class ClspvConan(ConanFile):
         # Fetch the pinned third-party deps (LLVM/Clang, SPIRV-Tools,
         # SPIRV-Headers) into third_party/, as described in clspv's README
         self.run("python3 utils/fetch_sources.py", cwd=str(src))
+        if self.settings.os == "Windows":
+            # lib/CMakeLists.txt compiles SPIRVProducerPass.cpp with "/Wall /WX"
+            # under MSVC (clang-cl sets MSVC=TRUE). clang-cl enables extra
+            # clang-only warnings under /Wall (-Wreserved-macro-identifier,
+            # -Wlanguage-extension-token, ...) that /WX then promotes to errors.
+            # Drop /WX, keep the warnings.
+            replace_in_file(self, str(src / "lib" / "CMakeLists.txt"),
+                            "/Wall /WX ", "/Wall ")
 
     def layout(self):
         cmake_layout(self)
