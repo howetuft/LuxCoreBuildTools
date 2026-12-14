@@ -7,7 +7,7 @@ from pathlib import Path
 
 from conan import ConanFile
 from conan.tools.cmake import CMake, CMakeToolchain, cmake_layout
-from conan.tools.files import copy, save
+from conan.tools.files import copy
 from conan.tools.scm import Git
 
 
@@ -37,15 +37,14 @@ class ClspvConan(ConanFile):
     def generate(self):
         tc = CMakeToolchain(self)
         if self.settings.os == "Windows":
-            # With clang-cl as C/CXX compiler, the RC compiler resolves to clang-cl,
-            # which cannot compile .rc files ("no such file or directory: '/fo'").
-            # Force the real rc.exe (from the VS dev env) after the toolchain has
-            # been read, via CMAKE_PROJECT_TOP_LEVEL_INCLUDES (included at the end
-            # of the top-level project() call, so it wins over the toolchain).
-            rc_fix = os.path.join(self.generators_folder, "force_rc_compiler.cmake")
-            save(self, rc_fix, 'set(CMAKE_RC_COMPILER "rc")\n'
-                               'set(CMAKE_RC_COMPILER "rc" CACHE FILEPATH "RC compiler" FORCE)\n')
-            tc.cache_variables["CMAKE_PROJECT_TOP_LEVEL_INCLUDES"] = rc_fix
+            # With clang-cl as C/CXX compiler, the RC compiler can resolve to
+            # clang-cl, which cannot compile .rc files ("no such file or directory:
+            # '/fo'"). CI exports RC=<full path to rc.exe>; use it (full path beats
+            # any PATH/quote ambiguity).
+            rc = os.environ.get("RC", "rc")
+            tc.cache_variables["CMAKE_RC_COMPILER"] = rc
+            tc.cache_variables["CMAKE_C_COMPILER_FRONTEND_VARIANT"] = "MSVC"
+            tc.cache_variables["CMAKE_CXX_COMPILER_FRONTEND_VARIANT"] = "MSVC"
         tc.generate()
 
     def build(self):
