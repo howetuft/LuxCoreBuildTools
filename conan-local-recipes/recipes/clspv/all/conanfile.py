@@ -30,7 +30,7 @@ class ClspvConan(ConanFile):
         # Fetch the pinned third-party deps (LLVM/Clang, SPIRV-Tools,
         # SPIRV-Headers) into third_party/, as described in clspv's README
         self.run("python3 utils/fetch_sources.py", cwd=str(src))
-        if self.settings.os == "Windows":
+        if self.settings_build.os == "Windows":
             # lib/CMakeLists.txt compiles SPIRVProducerPass.cpp with "/Wall /WX"
             # under MSVC (clang-cl sets MSVC=TRUE). clang-cl enables extra
             # clang-only warnings under /Wall (-Wreserved-macro-identifier,

@@ -18,5 +18,9 @@ tools.build:cflags=["/openmp", "/MP", "/DEBUG:NONE", "/O2", "/arch:AVX2"]
 clspv/*:tools.build:compiler_executables={"c": "{{ os.getenv("LLVM_CLANG_DIR") }}/clang-cl.exe", "cpp": "{{ os.getenv("LLVM_CLANG_DIR") }}/clang-cl.exe"}
 clspv/*:tools.build:cxxflags=!
 clspv/*:tools.build:cflags=!
+# Never promote warnings to errors for clspv (clang-cl enables extra
+# clang-only warnings that its own /WX usages would turn into errors)
+clspv/*:tools.build:cxxflags+=["/WX-"]
+clspv/*:tools.build:cflags+=["/WX-"]
 
 # vim: ft=conf
