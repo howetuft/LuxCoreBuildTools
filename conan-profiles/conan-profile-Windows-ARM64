@@ -22,7 +22,7 @@ clspv/*:tools.build:cxxflags=!
 clspv/*:tools.build:cflags=!
 # Never promote warnings to errors for clspv (clang-cl enables extra
 # clang-only warnings that its own /WX usages would turn into errors)
-clspv/*:tools.build:cxxflags+=["/WX-"]
-clspv/*:tools.build:cflags+=["/WX-"]
+clspv/*:tools.build:cxxflags+=["/WX-", "/w"]
+clspv/*:tools.build:cflags+=["/WX-", "/w"]
 
 # vim: ft=conf
