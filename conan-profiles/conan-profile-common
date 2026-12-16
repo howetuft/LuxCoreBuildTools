@@ -1,5 +1,5 @@
 [settings]
-build_type={{ os.getenv("DEPS_BUILD_TYPE", "Release") }}
+build_type={{ os.getenv("TOOLS_BUILD_TYPE", "Release") }}
 
 # Tools are always built in Release: use Conan per-package settings to force
 # build_type=Release on the tool packages, whatever the global build_type above

@@ -35,7 +35,7 @@ jobs:
     env:
       # Tools are always built in Release
       BUILD_TYPE: Release
-      DEPS_BUILD_TYPE: Release
+      TOOLS_BUILD_TYPE: Release
       # SANITIZE: true # uncomment to sanitize
       CXX_VERSION: 20
       GCC_VERSION: 14
@@ -255,7 +255,7 @@ jobs:
           CONTAINER_COMMAND: |
             # Set environment variables (use jinja)
             export BUILD_TYPE=${{ env.BUILD_TYPE }}
-            export DEPS_BUILD_TYPE=${{ env.DEPS_BUILD_TYPE }}
+            export TOOLS_BUILD_TYPE=${{ env.TOOLS_BUILD_TYPE }}
             export GCC_VERSION=${{ env.GCC_VERSION }}
             export ASAN_PATH=${{ env.ASAN_PATH }}
             export WORKSPACE=${{ env.WORKSPACE }}

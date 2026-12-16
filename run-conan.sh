@@ -174,7 +174,7 @@ echo "::group::CIBW_BEFORE_BUILD: Create LuxCore Deps"
 cd $WORKSPACE
 
   # Tools are always built in Release: force build_type via Conan settings
-  # (CLI -s overrides the profile, whatever DEPS_BUILD_TYPE says)
+  # (CLI -s overrides the profile, whatever TOOLS_BUILD_TYPE says)
   conan create $WORKSPACE \
     -vvv \
     --profile:all=$CONAN_PROFILE \
