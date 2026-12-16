@@ -151,6 +151,7 @@ echo "::group::CIBW_BEFORE_BUILD: Explain graph"
 cd $WORKSPACE
 conan graph info $WORKSPACE \
   --profile:all=$CONAN_PROFILE \
+  -s build_type=Release \
   --version=$LUXTOOLS_VERSION \
   --remote=mycenter \
   --remote=mylocal \
@@ -172,9 +173,12 @@ echo "::endgroup::"
 echo "::group::CIBW_BEFORE_BUILD: Create LuxCore Deps"
 cd $WORKSPACE
 
+  # Tools are always built in Release: force build_type via Conan settings
+  # (CLI -s overrides the profile, whatever DEPS_BUILD_TYPE says)
   conan create $WORKSPACE \
     -vvv \
     --profile:all=$CONAN_PROFILE \
+    -s build_type=Release \
     --version=$LUXTOOLS_VERSION \
     --remote=mycenter \
     --remote=mylocal \
@@ -199,6 +203,7 @@ conan graph info \
   --remote=mycenter \
   --remote=mylocal \
   --profile:all=$CONAN_PROFILE \
+  -s build_type=Release \
   > graph.json
 conan list --graph=graph.json --format=json --graph-binaries=Cache > list.json
 conan cache save -vverbose --file=${cache_dir}/conan-cache-save.tgz --list=list.json

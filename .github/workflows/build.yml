@@ -19,11 +19,7 @@ on:
         required: False
         type: boolean
         default: False
-      build-type:
-        description: 'Build type'
-        required: False
-        type: string
-        default: 'Release'
+      # No build-type input: tools are always built in Release
 
 jobs:
   build-deps:
@@ -37,8 +33,9 @@ jobs:
 
 
     env:
-      BUILD_TYPE: ${{ inputs.build-type || 'Release' }}
-      DEPS_BUILD_TYPE: ${{ inputs.build-type || 'Release' }}
+      # Tools are always built in Release
+      BUILD_TYPE: Release
+      DEPS_BUILD_TYPE: Release
       # SANITIZE: true # uncomment to sanitize
       CXX_VERSION: 20
       GCC_VERSION: 14

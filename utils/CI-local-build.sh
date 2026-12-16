@@ -16,7 +16,6 @@ act workflow_call \
   --var conan_log_level=debug \
   --input tools-version=test \
   --input rebuild-all=true \
-  --input build-type=Debug \
   --action-offline-mode \
   --workflows ./.github/workflows/build.yml \
   --job build-deps \

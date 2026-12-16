@@ -1,7 +1,13 @@
 [settings]
 build_type={{ os.getenv("DEPS_BUILD_TYPE", "Release") }}
 
-# For tools, we'll always use release version
+# Tools are always built in Release: use Conan per-package settings to force
+# build_type=Release on the tool packages, whatever the global build_type above
+clspv/*:build_type=Release
+luxcorebuildtools/*:build_type=Release
+luxcoreconf/*:build_type=Release
+
+# For build tools, we'll always use release version
 # (directly downloaded from cache)
 cmake/*:build_type=Release
 meson/*:build_type=Release
