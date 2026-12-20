@@ -2,6 +2,10 @@ include(conan-profile-common)
 
 [settings]
 os=Macos
+# Must match LuxCoreDeps' conan-profile-macOS-ARM64: os.version is part of
+# the Conan package_id, so a mismatch makes the tools binaries invisible
+# to LuxCore's build (e.g. clspv package id differs)
+os.version=14.2
 arch=armv8
 compiler=apple-clang
 compiler.version=17
